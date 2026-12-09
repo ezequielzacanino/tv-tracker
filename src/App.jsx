@@ -16,6 +16,34 @@ const routeFromHash = () => {
   return h in LISTS || h === "para-vos" || h === "juntos" ? h : "descubrir";
 };
 
+/**
+ * Una sección del menú: ícono, nombre y (en las listas) cantidad de series.
+ * En pantallas angostas el CSS esconde el nombre y deja el ícono; el nombre
+ * sigue disponible como tooltip y para lectores de pantalla.
+ */
+function NavLink({ to, route, icon, hue, label, count }) {
+  const full = count == null ? label : `${label}: ${fmtN(count)}`;
+  return (
+    <a
+      href={"#" + to}
+      className={hue ? "h-" + hue : undefined}
+      aria-current={route === to ? "page" : undefined}
+      aria-label={full}
+      title={full}
+    >
+      <i className={"ti " + icon} aria-hidden="true" />
+      <span className="lbl" aria-hidden="true">
+        {label}
+      </span>
+      {count != null && (
+        <span className="num cnt" aria-hidden="true">
+          {fmtN(count)}
+        </span>
+      )}
+    </a>
+  );
+}
+
 export default function App() {
   const [cat, setCat] = useState(null);
   const [mb, setMb] = useState(0);
@@ -79,24 +107,23 @@ export default function App() {
           <Logo />
           <h1>TV Tracker</h1>
         </a>
-        <ThemeToggle />
         <nav aria-label="Secciones">
-          <a href="#descubrir" aria-current={route === "descubrir" ? "page" : undefined}>
-            Descubrir
-          </a>
+          <NavLink to="descubrir" route={route} icon="ti-cards" label="Descubrir" />
           {Object.entries(LISTS).map(([key, l]) => (
-            <a key={key} href={"#" + key} aria-current={route === key ? "page" : undefined}>
-              <span className={"bdg h-" + l.hue}>{l.title}</span>
-              <span className="num">{fmtN(counts[l.status])}</span>
-            </a>
+            <NavLink
+              key={key}
+              to={key}
+              route={route}
+              icon={l.icon}
+              hue={l.hue}
+              label={l.title}
+              count={counts[l.status]}
+            />
           ))}
-          <a href="#para-vos" aria-current={route === "para-vos" ? "page" : undefined}>
-            <span className="bdg h-violeta">Para vos</span>
-          </a>
-          <a href="#juntos" aria-current={route === "juntos" ? "page" : undefined}>
-            <span className="bdg h-ambar">Juntos</span>
-          </a>
+          <NavLink to="para-vos" route={route} icon="ti-sparkles" hue="violeta" label="Para vos" />
+          <NavLink to="juntos" route={route} icon="ti-users" hue="ambar" label="Juntos" />
         </nav>
+        <ThemeToggle />
       </header>
       <main>{main}</main>
     </>

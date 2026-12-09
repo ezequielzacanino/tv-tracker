@@ -237,10 +237,9 @@ select.inp {
 .top {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 12px max(4vw, 16px);
-    border-bottom: 1px solid var(--line);
-    flex-wrap: wrap
+    gap: 12px;
+    padding: 8px max(4vw, 16px);
+    border-bottom: 1px solid var(--line)
 }
 
 .brand {
@@ -248,6 +247,7 @@ select.inp {
     align-items: center;
     gap: 10px;
     margin-right: auto;
+    min-width: 0;
     text-decoration: none
 }
 
@@ -255,20 +255,25 @@ select.inp {
     margin: 0;
     font-size: 17px;
     font-weight: 600;
-    letter-spacing: -.01em
+    letter-spacing: -.01em;
+    white-space: nowrap
 }
 
+/* Secciones: ícono + nombre + cantidad. Se achica según el ancho (ver abajo). */
 nav {
     display: flex;
-    gap: 4px
+    gap: 2px
 }
 
 nav a {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 12px;
     font-size: 14px;
     font-weight: 500;
     color: var(--muted);
@@ -278,44 +283,85 @@ nav a {
     white-space: nowrap
 }
 
+nav a:hover {
+    color: var(--ink)
+}
+
+nav a .ti {
+    font-size: 20px;
+    color: var(--b, currentColor)
+}
+
 nav a[aria-current=page] {
     color: var(--ink);
     border-color: var(--line);
     background: var(--raised)
 }
 
-nav a .num {
+nav a .cnt {
     font-size: 12px
 }
 
-@media(max-width:600px) {
-    .top {
-        gap: 8px;
-        padding-bottom: 8px
-    }
-
-    nav {
-        width: 100%;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr))
+/* Mediano: sin nombres, solo ícono y cantidad. */
+@media(max-width:1080px) {
+    nav a .lbl {
+        display: none
     }
 
     nav a {
-        padding: 4px 2px;
-        flex-direction: column;
-        gap: 0;
-        justify-content: center;
-        font-size: 12px;
-        line-height: 18px;
-        border-radius: var(--r-ctl)
+        padding: 0 10px;
+        gap: 4px
+    }
+}
+
+/* Angosto: la cantidad pasa a un globito sobre el ícono y el título se esconde
+   (queda el logo), así todo entra en un solo renglón. */
+@media(max-width:720px) {
+    .top {
+        gap: 6px
     }
 
-    nav a .bdg {
-        font-size: 12px
+    nav {
+        gap: 0
     }
 
-    nav a .bdg:before {
+    nav a {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0
+    }
+
+    nav a .cnt {
+        position: absolute;
+        top: -1px;
+        left: 50%;
+        margin-left: 4px;
+        min-width: 16px;
+        padding: 0 4px;
+        font-size: 10px;
+        line-height: 15px;
+        text-align: center;
+        color: var(--ink);
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        pointer-events: none
+    }
+}
+
+@media(max-width:560px) {
+    .brand h1 {
         display: none
+    }
+}
+
+@media(max-width:360px) {
+    nav a {
+        min-width: 36px
+    }
+
+    nav a .ti {
+        font-size: 18px
     }
 }
 
