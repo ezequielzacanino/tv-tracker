@@ -360,17 +360,17 @@ nav a.acct-link {
     margin-left: 6px
 }
 
-/* Celulares chicos: 8 botones de 36 px + logo entran en 375 px. */
+/* Celulares chicos: 8 botones de 36 px + logo + filtros entran en 375 px. */
 @media(max-width:400px) {
     nav a,
-    .top .theme-tg {
+    .top .filt-top {
         min-width: 36px;
         width: auto;
         min-height: 36px;
         height: 36px
     }
 
-    .top .theme-tg {
+    .top .filt-top {
         width: 36px
     }
 
@@ -1223,7 +1223,7 @@ td.ac {
     }
 }
 
-.theme-tg {
+.filt-top {
     font: inherit;
     width: 44px;
     height: 44px;
@@ -1239,11 +1239,11 @@ td.ac {
     font-size: 20px
 }
 
-.theme-tg:hover {
+.filt-top:hover {
     border-color: var(--muted)
 }
 
-.theme-tg:focus-visible {
+.filt-top:focus-visible {
     outline: 2px solid var(--teal-s);
     outline-offset: 2px
 }
@@ -1254,7 +1254,7 @@ td.ac {
 }
 
 @media(max-width:600px) {
-    .theme-tg {
+    .filt-top {
         width: 40px;
         height: 40px;
         font-size: 18px
@@ -1308,7 +1308,7 @@ body {
 .inp,
 .chip,
 .rb,
-.theme-tg,
+.filt-top,
 nav a[aria-current=page],
 .btn:not(.ter) {
     box-shadow: var(--sh-sm);
@@ -1318,7 +1318,7 @@ nav a[aria-current=page],
 .inp:focus,
 .chip:hover,
 .rb:hover,
-.theme-tg:hover,
+.filt-top:hover,
 .btn:not(.ter):not(:disabled):hover,
 .chip.inc,
 .brand .logo {

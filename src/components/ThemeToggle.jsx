@@ -1,6 +1,10 @@
 import { useState } from "react";
+import Logo from "./Logo.jsx";
 
-/** Botón sol/luna. Guarda la elección en localStorage ("tvt.theme"). */
+/**
+ * El ícono de la app hace de botón de tema claro/oscuro (con un sol o una luna
+ * chiquitos en la esquina). Guarda la elección en localStorage ("tvt.theme").
+ */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(() =>
     getComputedStyle(document.documentElement).colorScheme.includes("dark") ? "dark" : "light"
@@ -10,7 +14,7 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-tg"
+      className="logo-tg"
       aria-label={label}
       title={label}
       onClick={() => {
@@ -18,6 +22,7 @@ export default function ThemeToggle() {
         setTheme(next);
       }}
     >
+      <Logo size={32} />
       <i className={"ti " + (theme === "dark" ? "ti-sun" : "ti-moon")} aria-hidden="true" />
     </button>
   );

@@ -121,7 +121,8 @@ export function LastRated({ cat, history }) {
     return (
       <div className="rate-last">
         <p>
-          No viste <b>{s.title}</b>.
+          <span className="q">No viste </span>
+          <b>{s.title}</b>
         </p>
         <button
           className={"btn nope-b c-nope" + (on ? " on" : "")}
@@ -139,7 +140,9 @@ export function LastRated({ cat, history }) {
   return (
     <div className="rate-last">
       <p>
-        ¿Qué tal <b>{s.title}</b>?
+        <span className="q">¿Qué tal </span>
+        <b>{s.title}</b>
+        <span className="q">?</span>
       </p>
       <Stars id={s.id} title={s.title} lg />
     </div>
