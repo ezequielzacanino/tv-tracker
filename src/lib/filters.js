@@ -9,6 +9,7 @@ export const DEFAULT_FILTERS = {
   type: "all", // all | series | mini
   status: "all", // all | on | ended
   sort: "score", // score | votes | recent
+  recs: true, // intercalar series de "Para vos" en el mazo
 };
 
 const KEY = "tvt.filters.v3";
@@ -34,7 +35,8 @@ export function activeFilterCount(f) {
     Object.keys(f.genres).length +
     (f.yFrom || f.yTo ? 1 : 0) +
     (f.type !== "all" ? 1 : 0) +
-    (f.status !== "all" ? 1 : 0)
+    (f.status !== "all" ? 1 : 0) +
+    (f.recs === false ? 1 : 0)
   );
 }
 

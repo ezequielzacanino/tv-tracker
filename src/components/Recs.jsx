@@ -17,9 +17,10 @@ export function myProfileData() {
  * Series que TMDB recomienda a partir de las que más te gustaron (4 estrellas o más),
  * cruzadas con el catálogo: Map<id, {from, n}>.
  */
-function useSimilar(cat, P) {
+export function useSimilar(cat, P) {
   const seeds = useMemo(() => {
     const out = [];
+    if (!cat) return out;
     P.seen.forEach((id) => {
       const r = P.r.get(id);
       const s = cat.byId.get(id);
@@ -33,7 +34,7 @@ function useSimilar(cat, P) {
   const key = seeds.map((s) => s.id).join(",");
   const [sim, setSim] = useState(null);
   useEffect(() => {
-    if (!seeds.length) return setSim(null);
+    if (!cat || !seeds.length) return setSim(null);
     let alive = true;
     Promise.all(seeds.map((s) => tmdbSimilar(s.tt).then((l) => [s, l]))).then((res) => {
       if (!alive) return;
@@ -90,7 +91,7 @@ export function SeriesRow({ s, children }) {
   );
 }
 
-function Why({ cat, o }) {
+export function Why({ cat, o }) {
   if (o.sim)
     return (
       <>

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { fmtN, genreHue, genreName, GENRE_HUE, imdbUrl, years } from "../lib/catalog.js";
 import { knownPoster, posterUrl, useTmdb } from "../lib/tmdb.js";
+import { Why } from "./Recs.jsx";
 
 /** Fondo geométrico generado a partir del id (se ve mientras carga el póster o si no hay). */
 function CardArt({ s, genres }) {
@@ -46,7 +47,7 @@ const FLY = {
  * Tarjeta del mazo. Se arrastra: izquierda = ya la vi, derecha = la quiero ver,
  * abajo = no me interesa.
  */
-export default function Card({ s, cat, rank, back, fly, enter, onDecide }) {
+export default function Card({ s, cat, rank, rec, back, fly, enter, onDecide }) {
   const tm = useTmdb(s.tt, !back || knownPoster(s.tt) === undefined);
   const poster = tm?.poster || knownPoster(s.tt) || null;
   const [loaded, setLoaded] = useState(false);
@@ -114,7 +115,7 @@ export default function Card({ s, cat, rank, back, fly, enter, onDecide }) {
   return (
     <div
       ref={el}
-      className={"card" + (back ? " back" : "") + (fly ? " fly" : "") + (poster ? " has-poster" : "")}
+      className={"card" + (rec ? " is-rec" : "") + (back ? " back" : "") + (fly ? " fly" : "") + (poster ? " has-poster" : "")}
       style={fly ? { transform: FLY[fly], opacity: 0 } : undefined}
       onPointerDown={down}
       onPointerMove={move}
@@ -132,11 +133,22 @@ export default function Card({ s, cat, rank, back, fly, enter, onDecide }) {
           onLoad={() => setLoaded(true)}
         />
       )}
-      {rank > 0 && <span className="rank num">#{fmtN(rank)}</span>}
+      {rec ? (
+        <span className="rec-tag" title="Recomendada para vos">
+          <i className="ti ti-sparkles" aria-hidden="true" /> Para vos
+        </span>
+      ) : (
+        rank > 0 && <span className="rank num">#{fmtN(rank)}</span>
+      )}
       <a className="imdb" href={imdbUrl(s)} target="_blank" rel="noopener" aria-label="Abrir en IMDb">
         <span className="num">{s.rating.toFixed(1)}</span>IMDb
       </a>
       <div className="sheet">
+        {rec && (
+          <p className="rec-why">
+            <Why cat={cat} o={rec} /> · <b>{rec.match}%</b> afinidad
+          </p>
+        )}
         <h2 className="ttl">{s.title}</h2>
         {altTitle && <p className="orig">{altTitle}</p>}
         <p className="meta">
