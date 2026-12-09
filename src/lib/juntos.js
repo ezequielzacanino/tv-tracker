@@ -12,7 +12,7 @@ const J = {
   err: null,
   /** [{ code, partner: {id, name} | null }] */
   rooms: [],
-  /** id de la otra persona → { seen, want, no, r, at } */
+  /** id de la otra persona → { seen, want, no, nope, r, at } */
   partners: new Map(),
 };
 let v = 0;
@@ -75,14 +75,14 @@ export async function loadRooms() {
 export async function loadPartner(id, force = false) {
   const cur = J.partners.get(id);
   if (cur && !force && (cur.loading || Date.now() - cur.at < 60_000)) return;
-  J.partners.set(id, { ...(cur || { seen: new Set(), want: new Set(), no: new Set(), r: new Map() }), loading: true, at: Date.now() });
+  J.partners.set(id, { ...(cur || { seen: new Set(), want: new Set(), no: new Set(), nope: new Set(), r: new Map() }), loading: true, at: Date.now() });
   emit();
   try {
     const [m, r] = await Promise.all([
       fetchAll("marks", "imdb_id,status", id),
       fetchAll("ratings", "imdb_id,rating", id),
     ]);
-    const P = { seen: new Set(), want: new Set(), no: new Set(), r: new Map(), loading: false, at: Date.now() };
+    const P = { seen: new Set(), want: new Set(), no: new Set(), nope: new Set(), r: new Map(), loading: false, at: Date.now() };
     m.forEach((x) => P[x.status]?.add(x.imdb_id));
     r.forEach((x) => Number(x.rating) > 0 && P.r.set(x.imdb_id, Number(x.rating)));
     J.partners.set(id, P);

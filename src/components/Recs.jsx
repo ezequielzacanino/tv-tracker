@@ -8,7 +8,7 @@ import Thumb from "./Thumb.jsx";
 
 /** Mis marcas y puntajes con la forma que usa el recomendador. */
 export function myProfileData() {
-  const P = { seen: new Set(), want: new Set(), no: new Set(), r: allRatings() };
+  const P = { seen: new Set(), want: new Set(), no: new Set(), nope: new Set(), r: allRatings() };
   allMarks().forEach(([id, s]) => P[s]?.add(id));
   return P;
 }
@@ -127,7 +127,7 @@ export default function Recs({ cat }) {
         <div>
           <h2>Para vos</h2>
           <p>
-            Según tus puntajes y los géneros de lo que viste, querés ver y descartaste · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
+            Según tus puntajes y los géneros de lo que viste, querés ver y no te interesa · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
           </p>
         </div>
       </div>

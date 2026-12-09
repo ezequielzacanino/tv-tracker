@@ -109,3 +109,21 @@
     text-align: center;
     display: inline-block
 }
+
+/* Botón "No me interesa" que aparece después de "No la vi" */
+.nope-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: color-mix(in srgb, var(--c) 45%, var(--line));
+  color: var(--c);
+}
+.nope-b:hover,
+.nope-b:focus-visible {
+  background: var(--c-soft);
+}
+.nope-b.on {
+  background: var(--c);
+  border-color: var(--c);
+  color: #fff;
+}

@@ -45,7 +45,7 @@ const FLY = {
 
 /**
  * Tarjeta del mazo. Se arrastra: izquierda = ya la vi, derecha = la quiero ver,
- * abajo = no me interesa.
+ * abajo = no la vi.
  */
 export default function Card({ s, cat, rank, rec, back, fly, enter, onDecide }) {
   const tm = useTmdb(s.tt, !back || knownPoster(s.tt) === undefined);
@@ -175,7 +175,7 @@ export default function Card({ s, cat, rank, rec, back, fly, enter, onDecide }) 
             La quiero ver
           </span>
           <span className="stamp d" style={{ opacity: hint?.d === "no" ? hint.o : 0 }}>
-            No me interesa
+            No la vi
           </span>
         </>
       )}

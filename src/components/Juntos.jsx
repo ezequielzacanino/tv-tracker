@@ -92,7 +92,7 @@ function SeenTogether({ cat, A, P, nm }) {
       const s = cat.byId.get(i);
       if (!s) return;
       if (A.seen.has(i)) both.push(s);
-      else if (!A.no.has(i)) onlyP.push(s);
+      else if (!A.nope?.has(i)) onlyP.push(s);
     });
     A.seen.forEach((i) => {
       const s = cat.byId.get(i);
@@ -244,7 +244,7 @@ function RecsTogether({ cat, A, P, nm }) {
             </p>
             <p className="x">
               {R.ok
-                ? "No encontramos series que les gusten a los dos sin que ya las hayan visto o descartado."
+                ? "No encontramos series que les gusten a los dos sin que ya las haya visto o descartado alguno de los dos."
                 : "Los dos necesitan marcar y puntuar algunas series. Cuantas más, mejor afina."}
             </p>
           </div>

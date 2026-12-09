@@ -13,15 +13,21 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Estado de cada serie: vista, para ver, descartada o "clear" (se quitó la marca).
+-- Estado de cada serie: vista (seen), para ver (want), no la vi (no), no me interesa (nope)
+-- o "clear" (se quitó la marca).
 -- t = momento del cambio en ms; gana el más nuevo entre dispositivos.
 create table if not exists public.marks (
   user_id uuid not null references auth.users (id) on delete cascade,
   imdb_id integer not null check (imdb_id > 0),
-  status text not null check (status in ('seen', 'want', 'no', 'clear')),
+  status text not null check (status in ('seen', 'want', 'no', 'nope', 'clear')),
   t bigint not null,
   primary key (user_id, imdb_id)
 );
+
+-- Bases creadas antes de "No me interesa": actualizar el check para aceptar 'nope'.
+alter table public.marks drop constraint if exists marks_status_check;
+alter table public.marks add constraint marks_status_check
+  check (status in ('seen', 'want', 'no', 'nope', 'clear'));
 
 -- Puntaje personal de 0,5 a 5 estrellas (0 = sin puntaje).
 create table if not exists public.ratings (

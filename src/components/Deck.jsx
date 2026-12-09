@@ -208,8 +208,8 @@ export default function Deck({ cat, filters, mb }) {
         <button key={"seen" + (fx?.d === "seen" ? fx.k : "")} className={"rb c-seen" + (fx?.d === "seen" ? " flash" : "")} disabled={!top} onClick={() => decide("seen")} aria-label="Ya la vi (←)" title="Ya la vi (←)">
           <i className="ti ti-eye-check" />
         </button>
-        <button key={"no" + (fx?.d === "no" ? fx.k : "")} className={"rb c-no" + (fx?.d === "no" ? " flash" : "")} disabled={!top} onClick={() => decide("no")} aria-label="No me interesa (↓)" title="No me interesa (↓)">
-          <i className="ti ti-x" />
+        <button key={"no" + (fx?.d === "no" ? fx.k : "")} className={"rb c-no" + (fx?.d === "no" ? " flash" : "")} disabled={!top} onClick={() => decide("no")} aria-label="No la vi (↓)" title="No la vi (↓)">
+          <i className="ti ti-eye-off" />
         </button>
         <button key={"want" + (fx?.d === "want" ? fx.k : "")} className={"rb c-want" + (fx?.d === "want" ? " flash" : "")} disabled={!top} onClick={() => decide("want")} aria-label="La quiero ver (→)" title="La quiero ver (→)">
           <i className="ti ti-bookmark" />
@@ -224,7 +224,7 @@ export default function Deck({ cat, filters, mb }) {
           Ya la vi<b className="k">←</b>
         </span>
         <span>
-          No me interesa<b className="k">↓</b>
+          No la vi<b className="k">↓</b>
         </span>
         <span>
           La quiero ver<b className="k">→</b>

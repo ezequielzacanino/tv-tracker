@@ -91,7 +91,7 @@ export default function App() {
   useEffect(() => saveFilters(filters), [filters]);
 
   const counts = useMemo(() => {
-    const c = { seen: 0, want: 0, no: 0 };
+    const c = { seen: 0, want: 0, no: 0, nope: 0 };
     allMarks().forEach(([id, s]) => {
       if (!cat || cat.byId.has(id)) c[s]++;
     });

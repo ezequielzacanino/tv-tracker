@@ -1,4 +1,4 @@
-// Estado del usuario: estados de cada serie (vista / para ver / descartada) y puntajes.
+// Estado del usuario: estados de cada serie (vista / para ver / no la vi / no me interesa) y puntajes.
 //
 // Funciona "offline first": todo se guarda al instante en localStorage y, si hay sesión
 // de Supabase, se sincroniza en segundo plano. Cada cambio lleva su marca de tiempo (t,
@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase.js";
 
-export const STATUSES = ["seen", "want", "no", "clear"];
+export const STATUSES = ["seen", "want", "no", "nope", "clear"];
 
 const K_MARKS = "tvt.v1.state";
 const K_MARKS_PEND = "tvt.v1.pending";
@@ -67,7 +67,7 @@ function saveLocal() {
 
 /* ---------- Lectura ---------- */
 
-/** Estado de una serie: "seen" | "want" | "no" | null */
+/** Estado de una serie: "seen" | "want" | "no" (no la vi) | "nope" (no me interesa) | null */
 export function statusOf(id) {
   const m = marks.get(id);
   return m && m.s !== "clear" ? m.s : null;
