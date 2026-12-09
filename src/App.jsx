@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Account, { SYNC_LABEL } from "./components/Account.jsx";
 import Deck from "./components/Deck.jsx";
 import Juntos from "./components/Juntos.jsx";
 import ListView, { LISTS } from "./components/ListView.jsx";
@@ -8,12 +9,14 @@ import Sidebar from "./components/Sidebar.jsx";
 import ThemeToggle from "./components/ThemeToggle.jsx";
 import { fmtN, loadCatalog } from "./lib/catalog.js";
 import { activeFilterCount, loadFilters, saveFilters } from "./lib/filters.js";
-import { allMarks, useStore } from "./lib/store.js";
+import { allMarks, getSync, getUser, useStore } from "./lib/store.js";
+
+const PAGES = new Set(["para-vos", "juntos", "cuenta"]);
 
 /** Sección según el hash de la URL (#descubrir, #vistas, #para-ver, ...). */
 const routeFromHash = () => {
   const h = location.hash.slice(1);
-  return h in LISTS || h === "para-vos" || h === "juntos" ? h : "descubrir";
+  return h in LISTS || PAGES.has(h) ? h : "descubrir";
 };
 
 /**
@@ -21,12 +24,13 @@ const routeFromHash = () => {
  * En pantallas angostas el CSS esconde el nombre y deja el ícono; el nombre
  * sigue disponible como tooltip y para lectores de pantalla.
  */
-function NavLink({ to, route, icon, hue, label, count }) {
-  const full = count == null ? label : `${label}: ${fmtN(count)}`;
+function NavLink({ to, route, icon, hue, label, count, title, extra }) {
+  const full = title ?? (count == null ? label : `${label}: ${fmtN(count)}`);
+  const cls = [hue && "h-" + hue, extra].filter(Boolean).join(" ");
   return (
     <a
       href={"#" + to}
-      className={hue ? "h-" + hue : undefined}
+      className={cls || undefined}
       aria-current={route === to ? "page" : undefined}
       aria-label={full}
       title={full}
@@ -41,6 +45,29 @@ function NavLink({ to, route, icon, hue, label, count }) {
         </span>
       )}
     </a>
+  );
+}
+
+/**
+ * Acceso a Cuenta y datos. El ícono cambia al iniciar sesión y toma el color
+ * del estado de sincronización (verde guardado, rojo con error).
+ */
+function AccountLink({ route }) {
+  useStore();
+  const user = getUser();
+  const sync = getSync();
+  const hue = user ? (sync === "error" ? "rojo" : "teal") : undefined;
+  const state = user ? (SYNC_LABEL[sync] ?? SYNC_LABEL.synced)[1] : "sin iniciar sesión";
+  return (
+    <NavLink
+      to="cuenta"
+      route={route}
+      icon={user ? "ti-user-check" : "ti-user"}
+      hue={hue}
+      label="Cuenta"
+      title={`Cuenta (${state})`}
+      extra="acct-link"
+    />
   );
 }
 
@@ -95,7 +122,19 @@ export default function App() {
         <Sidebar cat={cat} f={filters} setF={setFilters} />
       </section>
     );
-  else if (!cat) main = <p className="pos num">Cargando catálogo… {mb.toFixed(1)} MB</p>;
+  else if (route === "cuenta")
+    main = (
+      <section className="cuenta">
+        <div className="lv-head">
+          <div>
+            <h2>Cuenta y datos</h2>
+            <p>Tu sesión, el nombre que ven en Juntos y los respaldos de tus series.</p>
+          </div>
+        </div>
+        <Account />
+      </section>
+    );
+  else if (!cat) main =<p className="pos num">Cargando catálogo… {mb.toFixed(1)} MB</p>;
   else if (route === "para-vos") main = <Recs cat={cat} />;
   else if (route === "juntos") main = <Juntos cat={cat} />;
   else main = <ListView key={route} cat={cat} list={route} />;
@@ -122,6 +161,7 @@ export default function App() {
           ))}
           <NavLink to="para-vos" route={route} icon="ti-sparkles" hue="violeta" label="Para vos" />
           <NavLink to="juntos" route={route} icon="ti-users" hue="ambar" label="Juntos" />
+          <AccountLink route={route} />
         </nav>
         <ThemeToggle />
       </header>

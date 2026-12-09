@@ -299,7 +299,13 @@ export default function Juntos({ cat }) {
             <b>Las listas conjuntas necesitan tu cuenta</b>
           </p>
           <p className="x">
-            {supabase ? "Entrá con tu mail desde el panel Cuenta y datos (en Descubrir → Buscar y filtrar)." : "Esta instalación no tiene Supabase configurado."}
+            {supabase ? (
+              <>
+                Entrá con tu mail desde <a href="#cuenta">Cuenta y datos</a> (el ícono de persona, arriba a la derecha).
+              </>
+            ) : (
+              "Esta instalación no tiene Supabase configurado."
+            )}
           </p>
         </div>
       </section>
