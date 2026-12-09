@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F7F8F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161A19" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Tracker de series de TV al estilo Tinder: deslizá las que viste, las que querés ver y las que no te interesan. Puntajes, recomendaciones y listas para ver en pareja.">
+  <title>TV Tracker</title>
+  <script>
+    // Aplica el tema guardado antes de pintar, para evitar el parpadeo.
+    (function () {
+      var COLORS = { light: "#F7F8F6", dark: "#161A19" };
+      window.tvtSetTheme = function (t, save) {
+        var root = document.documentElement;
+        if (t) root.dataset.tvtTheme = t; else delete root.dataset.tvtTheme;
+        var c = t ? COLORS[t] : null;
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          if (c) { m.removeAttribute("media"); m.content = c; }
+        });
+        if (save !== false) { try { localStorage.setItem("tvt.theme", t); } catch (e) {} }
+      };
+      var saved = null;
+      try { saved = localStorage.getItem("tvt.theme"); } catch (e) {}
+      if (saved === "light" || saved === "dark") window.tvtSetTheme(saved, false);
+    })();
+  </script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>
