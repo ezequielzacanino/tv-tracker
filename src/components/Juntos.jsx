@@ -191,26 +191,71 @@ function SeenTogether({ cat, A, P, nm }) {
   );
 }
 
+/** Series que los dos marcaron "La quiero ver". */
+export function mutualWants(cat, A, P) {
+  const out = [];
+  A.want.forEach((id) => {
+    const s = cat.byId.get(id);
+    if (s && P.want.has(id)) out.push(s);
+  });
+  return out.sort((a, b) => b.rating - a.rating || b.votes - a.votes);
+}
+
 function RecsTogether({ cat, A, P, nm }) {
   const [n, setN] = useState(30);
   const R = useMemo(() => recommendTogether(cat, A, P), [cat, A, P]);
-  if (!R.items.length)
+  const both = useMemo(() => mutualWants(cat, A, P), [cat, A, P]);
+  // Las coincidencias van arriba, así que no se repiten en las recomendaciones.
+  const items = useMemo(() => R.items.filter((o) => !(o.wa && o.wb)), [R]);
+  const matches = both.length > 0 && (
+    <div className="jx-matches">
+      <h3 className="jx-h">
+        <i className="ti ti-heart-handshake" aria-hidden="true" /> Coincidencias
+        <span className="x num"> · {fmtN(both.length)}</span>
+      </h3>
+      <p className="x jx-sub">Las dos personas deslizaron "La quiero ver".</p>
+      <ul className="recs">
+        {both.map((s) => (
+          <SeriesRow key={s.id} s={s}>
+            <p className="why">
+              <span className="jx-match-tag">
+                <i className="ti ti-heart-handshake" aria-hidden="true" /> Coincidencia
+              </span>
+            </p>
+            <Genres cat={cat} s={s} />
+            <div className="foot">
+              <span className="aff">Vos y {nm} la quieren ver</span>
+              <StatusButtons id={s.id} />
+            </div>
+          </SeriesRow>
+        ))}
+      </ul>
+      {items.length > 0 && <h3 className="jx-h">Más para ver juntos</h3>}
+    </div>
+  );
+  if (!items.length)
     return (
-      <div className="lempty">
-        <p>
-          <b>Todavía no hay con qué recomendar</b>
-        </p>
-        <p className="x">
-          {R.ok
-            ? "No encontramos series que les gusten a los dos sin que ya las hayan visto o descartado."
-            : "Los dos necesitan marcar y puntuar algunas series. Cuantas más, mejor afina."}
-        </p>
+      <div>
+        {matches}
+        {!both.length && (
+          <div className="lempty">
+            <p>
+              <b>Todavía no hay con qué recomendar</b>
+            </p>
+            <p className="x">
+              {R.ok
+                ? "No encontramos series que les gusten a los dos sin que ya las hayan visto o descartado."
+                : "Los dos necesitan marcar y puntuar algunas series. Cuantas más, mejor afina."}
+            </p>
+          </div>
+        )}
       </div>
     );
   return (
     <div>
+      {matches}
       <ul className="recs">
-        {R.items.slice(0, n).map((o) => (
+        {items.slice(0, n).map((o) => (
           <SeriesRow key={o.s.id} s={o.s}>
             <p className="why">
               {o.wa && o.wb ? (
@@ -238,10 +283,10 @@ function RecsTogether({ cat, A, P, nm }) {
           </SeriesRow>
         ))}
       </ul>
-      {R.items.length > n && (
+      {items.length > n && (
         <p className="more">
           <button className="btn" onClick={() => setN(n + 30)}>
-            Mostrar {fmtN(Math.min(30, R.items.length - n))} más
+            Mostrar {fmtN(Math.min(30, items.length - n))} más
           </button>
         </p>
       )}
@@ -267,6 +312,7 @@ export default function Juntos({ cat }) {
   const cur = rooms.find((r) => r.code === sel) || rooms[0];
   const pid = cur?.partner?.id;
   const P = pid ? J.partners.get(pid) : null;
+  const nMatch = P && P.want ? mutualWants(cat, A, P).length : 0;
   const nm = cur?.partner?.name || "tu dupla";
 
   useEffect(() => {
@@ -374,6 +420,7 @@ export default function Juntos({ cat }) {
           <div className="jx-tabs" role="tablist">
             <button role="tab" aria-selected={tab === "recs"} className={"chip" + (tab === "recs" ? " inc" : "")} onClick={() => setTab("recs")}>
               Para ver juntos
+              {nMatch > 0 && <span className="jx-badge num">{nMatch}</span>}
             </button>
             <button role="tab" aria-selected={tab === "seen"} className={"chip" + (tab === "seen" ? " inc" : "")} onClick={() => setTab("seen")}>
               Ya vistas

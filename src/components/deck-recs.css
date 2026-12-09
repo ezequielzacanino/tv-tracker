@@ -75,3 +75,37 @@
     accent-color: var(--violeta);
     margin: 0
 }
+
+/* Juntos: coincidencias (los dos quieren verla) */
+.jx-matches .jx-h .ti {
+    color: var(--rojo)
+}
+
+.jx-match-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px 2px 8px;
+    border-radius: 999px;
+    background: var(--rojo-soft);
+    color: var(--rojo);
+    font-size: 12px;
+    font-weight: 600
+}
+
+.jx-matches .rec {
+    box-shadow: 0 0 0 1.5px var(--rojo-soft), 0 0 18px color-mix(in srgb, var(--rojo) 18%, transparent)
+}
+
+.jx-badge {
+    margin-left: 6px;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--rojo);
+    color: #fff;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+    display: inline-block
+}
