@@ -3,7 +3,7 @@ import { setStatus, statusOf, useStore } from "../lib/store.js";
 const BUTTONS = [
   ["seen", "ti-eye-check", "Marcar como vista"],
   ["want", "ti-bookmark", "Agregar a para ver"],
-  ["no", "ti-x", "Descartar"],
+  ["no", "ti-eye-off", "Marcar como no vista"],
 ];
 
 /** Los tres botones para mover una serie entre listas (tocar el activo lo quita). */

@@ -1,4 +1,4 @@
-// Estado del usuario: estados de cada serie (vista / para ver / descartada) y puntajes.
+// Estado del usuario: estados de cada serie (vista / para ver / no la vi) y puntajes.
 //
 // Funciona "offline first": todo se guarda al instante en localStorage y, si hay sesión
 // de Supabase, se sincroniza en segundo plano. Cada cambio lleva su marca de tiempo (t,

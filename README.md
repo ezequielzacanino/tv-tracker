@@ -1,6 +1,6 @@
 # TV Tracker
 
-Tracker de series al estilo Tinder: deslizás a la izquierda las que ya viste, a la derecha las que querés ver y hacia abajo las que no te interesan. Puntuás de media en media estrella, recibís recomendaciones en **Para vos** y, con **Juntos**, te vinculás con otra persona para cruzar lo que vieron y encontrar series para ver de a dos.
+Tracker de series al estilo Tinder: deslizás a la izquierda las que ya viste, a la derecha las que querés ver y hacia abajo las que no viste. Puntuás de media en media estrella, recibís recomendaciones en **Para vos** y, con **Juntos**, te vinculás con otra persona para cruzar lo que vieron y encontrar series para ver de a dos.
 
 - **Frontend:** React + Vite (sin backend propio).
 - **Cuentas y datos:** [Supabase](https://supabase.com) (login con link mágico por mail + Postgres con Row Level Security). Plan gratis.
@@ -43,6 +43,6 @@ src/components/          Interfaz (mazo, tarjetas, listas, filtros, Para vos, Ju
 
 ### Recomendador
 
-**Para vos** usa filtrado por contenido: arma un perfil de géneros (pesados por IDF, así los géneros raros cuentan más) a partir de tus puntajes centrados en tu propio promedio, más lo que tenés en Para ver (+) y lo descartado (−). Mezcla esa afinidad con la calidad IMDb (promedio bayesiano) y la cercanía de época, y penaliza repetir la misma combinación de géneros. Además suma las series que TMDB recomienda a partir de las que puntuaste con 4 estrellas o más ("Parecida a X, que te gustó").
+**Para vos** usa filtrado por contenido: arma un perfil de géneros (pesados por IDF, así los géneros raros cuentan más) a partir de tus puntajes centrados en tu propio promedio, más lo que tenés en Para ver (+); lo marcado como "No la vi" no suma ni resta. Mezcla esa afinidad con la calidad IMDb (promedio bayesiano) y la cercanía de época, y penaliza repetir la misma combinación de géneros. Además suma las series que TMDB recomienda a partir de las que puntuaste con 4 estrellas o más ("Parecida a X, que te gustó").
 
-**Juntos** combina los perfiles de las dos personas con un vector común (media geométrica de los géneros que les gustan a ambos, reforzado con las series que vieron y puntuaron los dos), descarta lo que cualquiera ya vio o descartó y premia lo que alguno tiene en Para ver.
+**Juntos** combina los perfiles de las dos personas con un vector común (media geométrica de los géneros que les gustan a ambos, reforzado con las series que vieron y puntuaron los dos), descarta lo que cualquiera ya vio y premia lo que alguno tiene en Para ver.

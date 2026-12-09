@@ -127,7 +127,7 @@ export default function Recs({ cat }) {
         <div>
           <h2>Para vos</h2>
           <p>
-            Según tus puntajes y los géneros de lo que viste, querés ver y descartaste · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
+            Según tus puntajes y los géneros de lo que viste, y lo que querés ver · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
           </p>
         </div>
       </div>

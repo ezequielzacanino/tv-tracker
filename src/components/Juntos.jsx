@@ -244,7 +244,7 @@ function RecsTogether({ cat, A, P, nm }) {
             </p>
             <p className="x">
               {R.ok
-                ? "No encontramos series que les gusten a los dos sin que ya las hayan visto o descartado."
+                ? "No encontramos series que les gusten a los dos sin que ya las haya visto alguno de los dos."
                 : "Los dos necesitan marcar y puntuar algunas series. Cuantas más, mejor afina."}
             </p>
           </div>

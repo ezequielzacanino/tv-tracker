@@ -16,6 +16,7 @@ const PAGES = new Set(["para-vos", "juntos", "cuenta"]);
 /** Sección según el hash de la URL (#descubrir, #vistas, #para-ver, ...). */
 const routeFromHash = () => {
   const h = location.hash.slice(1);
+  if (h === "descartadas") return "no-vistas"; // enlaces viejos
   return h in LISTS || PAGES.has(h) ? h : "descubrir";
 };
 

@@ -3,7 +3,7 @@
 // Cada serie es un vector de géneros pesados por IDF (los géneros raros dicen más que
 // "Drama"). El perfil de una persona suma esos vectores con un peso por serie:
 //   - vista con puntaje: (puntaje − promedio propio suavizado) / 2,25 + 0,15
-//   - vista sin puntaje: +0,3 · para ver: +0,35 · descartada: −0,35
+//   - vista sin puntaje: +0,3 · para ver: +0,35 · "no la vi": 0 (no dice nada del gusto)
 // El puntaje final mezcla afinidad (coseno con el perfil), calidad IMDb bayesiana y
 // cercanía de época, con una penalidad por repetir la misma combinación de géneros.
 
@@ -86,7 +86,6 @@ export function profile(cat, P) {
     add(i, r != null ? (r - c) / 2.25 + 0.15 : 0.3, true);
   });
   P.want.forEach((i) => add(i, 0.35));
-  P.no.forEach((i) => add(i, -0.35));
   return {
     p,
     pn: Math.sqrt(p.reduce((a, b) => a + b * b, 0)),
@@ -176,7 +175,7 @@ const topGenres = (v, p) =>
 /**
  * Recomendaciones para ver de a dos. Combina el perfil de cada uno con un vector común
  * (media geométrica de los géneros que les gustan a los dos) reforzado con las series
- * que vieron y puntuaron ambos. Descarta lo que ya vio o descartó cualquiera.
+ * que vieron y puntuaron ambos. Descarta lo que ya vio cualquiera de los dos.
  */
 export function recommendTogether(cat, A, Bp) {
   const B = genreBase(cat);
@@ -206,7 +205,7 @@ export function recommendTogether(cat, A, Bp) {
   const ym = pa.ym && pb.ym ? (pa.ym + pb.ym) / 2 : pa.ym || pb.ym;
   const out = [];
   cat.series.forEach((s) => {
-    if (A.seen.has(s.id) || Bp.seen.has(s.id) || A.no.has(s.id) || Bp.no.has(s.id) || s.votes < 3000) return;
+    if (A.seen.has(s.id) || Bp.seen.has(s.id) || s.votes < 3000) return;
     const v = B.vec(s);
     if (!v.length) return;
     const ca = dot(pa.p, v) / pa.pn;
