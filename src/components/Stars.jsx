@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { fmtRating, ratingOf, setRating, statusOf, useStore } from "../lib/store.js";
+import { fmtRating, ratingOf, setRating, setStatus, statusOf, useStore } from "../lib/store.js";
 
 const STAR = "M12 2.6l2.85 6.03 6.6.8-4.87 4.57 1.27 6.55L12 17.3l-5.85 3.25 1.27-6.55L2.55 9.43l6.6-.8z";
 
@@ -111,9 +111,31 @@ export default function Stars({ id, title, lg }) {
 export function LastRated({ cat, history }) {
   useStore();
   const last = history[history.length - 1];
-  if (!cat || !last || last.skip || statusOf(last.id) !== "seen") return null;
+  if (!cat || !last || last.skip) return null;
+  const st = statusOf(last.id);
   const s = cat.byId.get(last.id);
   if (!s) return null;
+  // Después de "No la vi": botón para pasarla a "No me interesa" (resta en Para vos).
+  if (last.d === "no" && (st === "no" || st === "nope")) {
+    const on = st === "nope";
+    return (
+      <div className="rate-last">
+        <p>
+          No viste <b>{s.title}</b>.
+        </p>
+        <button
+          className={"btn nope-b c-nope" + (on ? " on" : "")}
+          aria-pressed={on}
+          onClick={() => setStatus(s.id, on ? "no" : "nope")}
+          title={on ? "Volver a «No la vi»" : "Marcarla como «No me interesa»"}
+        >
+          <i className={"ti " + (on ? "ti-check" : "ti-thumb-down")} />
+          No me interesa
+        </button>
+      </div>
+    );
+  }
+  if (st !== "seen") return null;
   return (
     <div className="rate-last">
       <p>

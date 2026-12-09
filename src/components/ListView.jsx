@@ -8,7 +8,8 @@ import Thumb from "./Thumb.jsx";
 export const LISTS = {
   vistas: { status: "seen", title: "Vistas", hue: "teal", icon: "ti-eye-check", empty: "Deslizá a la izquierda las series que ya viste" },
   "para-ver": { status: "want", title: "Para ver", hue: "azul", icon: "ti-bookmark", empty: "Deslizá a la derecha las series que querés ver" },
-  "no-vistas": { status: "no", title: "No vistas", hue: "rojo", icon: "ti-eye-off", empty: "Deslizá hacia abajo las series que no viste" },
+  "no-vistas": { status: "no", title: "No vistas", icon: "ti-eye-off", empty: "Deslizá hacia abajo las series que no viste" },
+  descartadas: { status: "nope", title: "No me interesan", hue: "rojo", icon: "ti-thumb-down", empty: "Después de deslizar hacia abajo, tocá «No me interesa» para mandarla acá" },
 };
 
 const PAGE = 150;

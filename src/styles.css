@@ -759,6 +759,11 @@ main {
     --c-soft: var(--rojo-soft)
 }
 
+.c-nope {
+    --c: var(--rojo);
+    --c-soft: var(--rojo-soft)
+}
+
 .acts-l {
     display: flex;
     justify-content: center;
@@ -1213,7 +1218,8 @@ td.ac {
     }
 
     .sbtns {
-        flex-direction: column
+        display: inline-grid;
+        grid-template-columns: repeat(2, 36px)
     }
 }
 

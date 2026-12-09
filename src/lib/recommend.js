@@ -4,6 +4,7 @@
 // "Drama"). El perfil de una persona suma esos vectores con un peso por serie:
 //   - vista con puntaje: (puntaje − promedio propio suavizado) / 2,25 + 0,15
 //   - vista sin puntaje: +0,3 · para ver: +0,35 · "no la vi": 0 (no dice nada del gusto)
+//   · "no me interesa": −0,35
 // El puntaje final mezcla afinidad (coseno con el perfil), calidad IMDb bayesiana y
 // cercanía de época, con una penalidad por repetir la misma combinación de géneros.
 
@@ -86,13 +87,14 @@ export function profile(cat, P) {
     add(i, r != null ? (r - c) / 2.25 + 0.15 : 0.3, true);
   });
   P.want.forEach((i) => add(i, 0.35));
+  P.nope?.forEach((i) => add(i, -0.35));
   return {
     p,
     pn: Math.sqrt(p.reduce((a, b) => a + b * b, 0)),
     ym: wy ? ny / wy : 0,
     c,
     liked,
-    n: P.seen.size + P.want.size + P.no.size,
+    n: P.seen.size + P.want.size + P.no.size + (P.nope?.size ?? 0),
     nr: rated.length,
   };
 }
@@ -139,7 +141,7 @@ export function recommend(cat, P, similar) {
   const pr = profile(cat, P);
   const res = { items: [], n: pr.n, nr: pr.nr };
   if (!pr.pn) return res;
-  const marked = (id) => P.seen.has(id) || P.want.has(id) || P.no.has(id);
+  const marked = (id) => P.seen.has(id) || P.want.has(id) || P.no.has(id) || P.nope?.has(id);
   const out = [];
   cat.series.forEach((s) => {
     if (marked(s.id) || s.votes < 3000) return;
@@ -175,7 +177,7 @@ const topGenres = (v, p) =>
 /**
  * Recomendaciones para ver de a dos. Combina el perfil de cada uno con un vector común
  * (media geométrica de los géneros que les gustan a los dos) reforzado con las series
- * que vieron y puntuaron ambos. Descarta lo que ya vio cualquiera de los dos.
+ * que vieron y puntuaron ambos. Descarta lo que ya vio o no le interesa a cualquiera de los dos.
  */
 export function recommendTogether(cat, A, Bp) {
   const B = genreBase(cat);
@@ -205,7 +207,7 @@ export function recommendTogether(cat, A, Bp) {
   const ym = pa.ym && pb.ym ? (pa.ym + pb.ym) / 2 : pa.ym || pb.ym;
   const out = [];
   cat.series.forEach((s) => {
-    if (A.seen.has(s.id) || Bp.seen.has(s.id) || s.votes < 3000) return;
+    if (A.seen.has(s.id) || Bp.seen.has(s.id) || A.nope?.has(s.id) || Bp.nope?.has(s.id) || s.votes < 3000) return;
     const v = B.vec(s);
     if (!v.length) return;
     const ca = dot(pa.p, v) / pa.pn;
