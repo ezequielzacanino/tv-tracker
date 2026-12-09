@@ -12,9 +12,13 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 export default function Deck({ cat, filters, mb }) {
   const v = useStore();
   const [skipped, setSkipped] = useState([]); // ids salteados (van al final del mazo)
-  const [history, setHistory] = useState([]); // para deshacer
+  // Historial para deshacer. Vive en un ref para que dos "deshacer" seguidos no lean
+  // una versión vieja; el estado solo sirve para re-renderizar (habilitar el botón).
+  const history = useRef([]);
+  const [, setHistLen] = useState(0);
   const [flying, setFlying] = useState(null);
-  const busy = useRef(false);
+  const [fx, setFx] = useState(null); // { d, k }: estela y destello del botón
+  const pending = useRef(null); // decisión animándose: { timer, apply }
 
   const pool = useMemo(() => (cat ? sortDeck(cat.series.filter(makePredicate(cat, filters)), filters) : []), [cat, filters]);
   const rankOf = useMemo(() => new Map(pool.map((s, i) => [s.id, i + 1])), [pool]);
@@ -32,31 +36,57 @@ export default function Deck({ cat, filters, mb }) {
     deck.slice(0, 4).forEach((s) => prefetch(s.tt));
   }, [deck]);
 
+  const pushHistory = (entry) => {
+    history.current = [...history.current.slice(-199), entry];
+    setHistLen(history.current.length);
+  };
+
   const decide = useCallback(
     (d) => {
-      if (!top || busy.current) return;
-      busy.current = true;
+      if (!top) return;
+      // Si la anterior todavía se está animando, se aplica ya para no perderla.
+      if (pending.current) {
+        clearTimeout(pending.current.timer);
+        pending.current.apply();
+      }
+      const id = top.id;
+      // El estado previo se lee ahora, antes de cambiarlo (no dentro de un updater de
+      // React, que puede correr después y guardar el estado nuevo).
+      const entry = { id, prev: statusOf(id), skip: d === "skip" };
       const apply = () => {
-        setHistory((h) => [...h.slice(-199), { id: top.id, prev: statusOf(top.id), skip: d === "skip" }]);
-        if (d === "skip") setSkipped((l) => [...l.filter((x) => x !== top.id), top.id]);
-        else setStatus(top.id, d);
+        pending.current = null;
+        pushHistory(entry);
+        if (d === "skip") setSkipped((l) => [...l.filter((x) => x !== id), id]);
+        else setStatus(id, d);
         setFlying(null);
-        busy.current = false;
       };
+      setFx({ d, k: Date.now() });
       if (reducedMotion()) return apply();
-      setFlying({ id: top.id, d });
-      setTimeout(apply, 300);
+      setFlying({ id, d });
+      pending.current = { timer: setTimeout(apply, 300), apply };
     },
     [top]
   );
 
   const undo = useCallback(() => {
-    const last = history[history.length - 1];
-    if (busy.current || !last) return;
+    // Deshacer mientras la tarjeta vuela: se cancela la decisión y vuelve sola.
+    if (pending.current) {
+      clearTimeout(pending.current.timer);
+      pending.current = null;
+      setFlying(null);
+      setFx({ d: "undo", k: Date.now() });
+      return;
+    }
+    const last = history.current[history.current.length - 1];
+    if (!last) return;
+    history.current = history.current.slice(0, -1);
+    setHistLen(history.current.length);
     if (last.skip) setSkipped((l) => l.filter((x) => x !== last.id));
     else setStatus(last.id, last.prev);
-    setHistory(history.slice(0, -1));
-  }, [history]);
+    setFx({ d: "undo", k: Date.now() });
+  }, []);
+
+  useEffect(() => () => pending.current && clearTimeout(pending.current.timer), []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -94,6 +124,9 @@ export default function Deck({ cat, filters, mb }) {
           </div>
         ) : top ? (
           <>
+            {fx && fx.d !== "undo" && (
+              <div key={fx.k} className={"trail t-" + fx.d} aria-hidden="true" onAnimationEnd={() => setFx(null)} />
+            )}
             {next && <Card key={next.id} s={next} cat={cat} rank={rankOf.get(next.id) ?? 0} back />}
             <Card
               key={top.id}
@@ -112,19 +145,19 @@ export default function Deck({ cat, filters, mb }) {
         )}
       </div>
       <div className="acts">
-        <button className="rb sm" disabled={!history.length} onClick={undo} aria-label="Deshacer (Z)" title="Deshacer (Z)">
+        <button key={"u" + (fx?.d === "undo" ? fx.k : "")} className={"rb sm c-undo" + (fx?.d === "undo" ? " flash" : "")} disabled={!history.current.length && !flying} onClick={undo} aria-label="Deshacer (Z)" title="Deshacer (Z)">
           <i className="ti ti-arrow-back-up" />
         </button>
-        <button className="rb c-seen" disabled={!top} onClick={() => decide("seen")} aria-label="Ya la vi (←)" title="Ya la vi (←)">
+        <button key={"seen" + (fx?.d === "seen" ? fx.k : "")} className={"rb c-seen" + (fx?.d === "seen" ? " flash" : "")} disabled={!top} onClick={() => decide("seen")} aria-label="Ya la vi (←)" title="Ya la vi (←)">
           <i className="ti ti-eye-check" />
         </button>
-        <button className="rb c-no" disabled={!top} onClick={() => decide("no")} aria-label="No me interesa (↓)" title="No me interesa (↓)">
+        <button key={"no" + (fx?.d === "no" ? fx.k : "")} className={"rb c-no" + (fx?.d === "no" ? " flash" : "")} disabled={!top} onClick={() => decide("no")} aria-label="No me interesa (↓)" title="No me interesa (↓)">
           <i className="ti ti-x" />
         </button>
-        <button className="rb c-want" disabled={!top} onClick={() => decide("want")} aria-label="La quiero ver (→)" title="La quiero ver (→)">
+        <button key={"want" + (fx?.d === "want" ? fx.k : "")} className={"rb c-want" + (fx?.d === "want" ? " flash" : "")} disabled={!top} onClick={() => decide("want")} aria-label="La quiero ver (→)" title="La quiero ver (→)">
           <i className="ti ti-bookmark" />
         </button>
-        <button className="rb sm" disabled={!top} onClick={() => decide("skip")} aria-label="Saltar (↑)" title="Saltar (↑)">
+        <button key={"skip" + (fx?.d === "skip" ? fx.k : "")} className={"rb sm c-skip" + (fx?.d === "skip" ? " flash" : "")} disabled={!top} onClick={() => decide("skip")} aria-label="Saltar (↑)" title="Saltar (↑)">
           <i className="ti ti-player-skip-forward" />
         </button>
       </div>
@@ -141,7 +174,7 @@ export default function Deck({ cat, filters, mb }) {
         </span>
         <span>Saltar</span>
       </div>
-      <LastRated cat={cat} history={history} />
+      <LastRated cat={cat} history={history.current} />
       {cat && (
         <p className="pos num">
           {fmtN(deck.length)} por decidir · {fmtN(classified)} de {fmtN(pool.length)} ya clasificadas
