@@ -155,6 +155,12 @@ function Filters({ cat, f, setF }) {
           </select>
         </div>
       </div>
+      <label className="fld rec-tg">
+        <input type="checkbox" checked={f.recs !== false} onChange={(e) => set("recs", e.target.checked)} />
+        <span>
+          Incluir recomendaciones <span className="hint">· cada 5 tarjetas, una de Para vos</span>
+        </span>
+      </label>
       <div className="fld">
         <label htmlFor="f-sort">Orden</label>
         <select id="f-sort" className="inp" value={f.sort} onChange={(e) => set("sort", e.target.value)}>

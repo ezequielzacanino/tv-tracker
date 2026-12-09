@@ -1,0 +1,77 @@
+/* Tarjeta recomendada intercalada en el mazo: halo violeta detrás y sticker "Para vos". */
+
+.card.is-rec,
+.card.is-rec:not(.back) {
+    border-color: var(--violeta);
+    box-shadow:
+        0 0 0 2px var(--violeta),
+        0 0 28px 8px color-mix(in srgb, var(--violeta) 60%, transparent),
+        0 0 80px 30px color-mix(in srgb, var(--violeta) 30%, transparent)
+}
+
+.card.is-rec:not(.back)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--violeta) 30%, transparent), transparent 60%)
+}
+
+.rec-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 10px;
+    border-radius: 999px;
+    background: var(--violeta);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    transform: rotate(-4deg);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--violeta) 45%, transparent)
+}
+
+.rec-tag .ti {
+    font-size: 16px
+}
+
+.rec-why {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--violeta)
+}
+
+:root[data-tvt-theme=dark] .rec-why {
+    color: color-mix(in srgb, var(--violeta) 70%, white)
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-tvt-theme=light]) .rec-why {
+        color: color-mix(in srgb, var(--violeta) 70%, white)
+    }
+}
+
+.fld.rec-tg {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 14px
+}
+
+.rec-tg .hint {
+    color: var(--muted)
+}
+
+.rec-tg input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--violeta);
+    margin: 0
+}

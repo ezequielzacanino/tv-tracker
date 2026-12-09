@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmtN } from "../lib/catalog.js";
 import { makePredicate, sortDeck } from "../lib/filters.js";
+import { recommend } from "../lib/recommend.js";
 import { setStatus, statusOf, useStore } from "../lib/store.js";
 import { prefetch } from "../lib/tmdb.js";
 import Card from "./Card.jsx";
+import { myProfileData, useSimilar } from "./Recs.jsx";
 import { LastRated } from "./Stars.jsx";
+import "./deck-recs.css";
+
+/** Cada cuántas tarjetas aparece una de "Para vos". */
+const EVERY = 5;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -30,12 +36,43 @@ export default function Deck({ cat, filters, mb }) {
     return fresh.concat(later);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool, skipped, v, cat, rankOf]);
-  const top = deck[0];
-  const next = deck[1];
+
+  // Recomendaciones intercaladas: una de "Para vos" cada EVERY tarjetas.
+  const recsOn = filters.recs !== false;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const P = useMemo(() => myProfileData(), [v]);
+  const similar = useSimilar(recsOn ? cat : null, P);
+  const R = useMemo(() => (cat && recsOn ? recommend(cat, P, similar) : null), [cat, P, similar, recsOn]);
+  const count = useRef(0); // decisiones desde la última recomendada
+  const [, setCountV] = useState(0);
+  const setCount = (n) => {
+    count.current = n;
+    setCountV(n);
+  };
+  const [shown, setShown] = useState(() => new Set()); // recomendadas ya decididas o salteadas
+  const upcoming = useMemo(() => {
+    if (!R) return null;
+    const sk = new Set(skipped);
+    const ok = (o) => !statusOf(o.s.id) && !shown.has(o.s.id) && !sk.has(o.s.id);
+    // Preferir una que pase los filtros del mazo; si no hay, cualquiera.
+    return R.items.find((o) => ok(o) && rankOf.has(o.s.id)) ?? R.items.find(ok) ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [R, shown, skipped, rankOf, v]);
+  const cards = useMemo(() => {
+    if (!upcoming) return deck;
+    const rest = deck.filter((s) => s.id !== upcoming.s.id);
+    const at = Math.max(0, Math.min(rest.length, EVERY - 1 - count.current));
+    return [...rest.slice(0, at), upcoming.s, ...rest.slice(at)];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck, upcoming, count.current]);
+  const recOf = (s) => (upcoming && s?.id === upcoming.s.id ? upcoming : null);
+
+  const top = cards[0];
+  const next = cards[1];
 
   useEffect(() => {
-    deck.slice(0, 4).forEach((s) => prefetch(s.tt));
-  }, [deck]);
+    cards.slice(0, 4).forEach((s) => prefetch(s.tt));
+  }, [cards]);
 
   const pushHistory = (entry) => {
     history.current = [...history.current.slice(-199), entry];
@@ -53,10 +90,15 @@ export default function Deck({ cat, filters, mb }) {
       const id = top.id;
       // El estado previo se lee ahora, antes de cambiarlo (no dentro de un updater de
       // React, que puede correr después y guardar el estado nuevo).
-      const entry = { id, d, prev: statusOf(id), skip: d === "skip" };
+      const isRec = upcoming?.s.id === id;
+      const entry = { id, d, prev: statusOf(id), skip: d === "skip", isRec, prevCount: count.current };
       const apply = () => {
         pending.current = null;
         pushHistory(entry);
+        if (isRec) {
+          setShown((sh) => new Set(sh).add(id));
+          setCount(0);
+        } else setCount(count.current + 1);
         if (d === "skip") setSkipped((l) => [...l.filter((x) => x !== id), id]);
         else setStatus(id, d);
         setFlying(null);
@@ -67,7 +109,8 @@ export default function Deck({ cat, filters, mb }) {
       setBack(null);
       pending.current = { timer: setTimeout(apply, 300), apply, id, d };
     },
-    [top]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [top, upcoming]
   );
 
   const undo = useCallback(() => {
@@ -87,6 +130,13 @@ export default function Deck({ cat, filters, mb }) {
     setHistLen(history.current.length);
     if (last.skip) setSkipped((l) => l.filter((x) => x !== last.id));
     else setStatus(last.id, last.prev);
+    setCount(last.prevCount);
+    if (last.isRec)
+      setShown((sh) => {
+        const n = new Set(sh);
+        n.delete(last.id);
+        return n;
+      });
     setBack({ id: last.id, d: last.d, k: Date.now() });
     setFx({ d: "undo", k: Date.now() });
   }, []);
@@ -132,12 +182,13 @@ export default function Deck({ cat, filters, mb }) {
             {fx && fx.d !== "undo" && (
               <div key={fx.k} className={"trail t-" + fx.d} aria-hidden="true" onAnimationEnd={() => setFx(null)} />
             )}
-            {next && <Card key={next.id} s={next} cat={cat} rank={rankOf.get(next.id) ?? 0} back />}
+            {next && <Card key={next.id} s={next} cat={cat} rank={rankOf.get(next.id) ?? 0} rec={recOf(next)} back />}
             <Card
               key={top.id}
               s={top}
               cat={cat}
               rank={rankOf.get(top.id) ?? 0}
+              rec={recOf(top)}
               fly={flying?.id === top.id ? flying.d : null}
               enter={back?.id === top.id ? back : null}
               onDecide={decide}
