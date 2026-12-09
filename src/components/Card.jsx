@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { fmtN, genreHue, genreName, GENRE_HUE, imdbUrl, years } from "../lib/catalog.js";
 import { knownPoster, posterUrl, useTmdb } from "../lib/tmdb.js";
 
@@ -46,7 +46,7 @@ const FLY = {
  * Tarjeta del mazo. Se arrastra: izquierda = ya la vi, derecha = la quiero ver,
  * abajo = no me interesa.
  */
-export default function Card({ s, cat, rank, back, fly, onDecide }) {
+export default function Card({ s, cat, rank, back, fly, enter, onDecide }) {
   const tm = useTmdb(s.tt, !back || knownPoster(s.tt) === undefined);
   const poster = tm?.poster || knownPoster(s.tt) || null;
   const [loaded, setLoaded] = useState(false);
@@ -90,6 +90,23 @@ export default function Card({ s, cat, rank, back, fly, onDecide }) {
       setHint(null);
     }
   };
+
+  // Al deshacer, la tarjeta vuelve desde el lado por donde se fue.
+  useLayoutEffect(() => {
+    const c = el.current;
+    if (!enter || !c) return;
+    c.classList.remove("snap");
+    c.style.transition = "none";
+    c.style.transform = FLY[enter.d] ?? FLY.skip;
+    c.style.opacity = "0";
+    c.getBoundingClientRect(); // fuerza el reflow para que arranque desde afuera
+    c.style.transition = "transform .42s cubic-bezier(.2,.9,.3,1.12), opacity .3s ease-out";
+    c.style.transform = "";
+    c.style.opacity = "";
+    const t = setTimeout(() => (c.style.transition = ""), 460);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enter?.k]);
 
   const genres = s.g.filter((g) => cat.genres[g] !== "Short");
   const altTitle = tm?.name && tm.name !== s.title ? tm.name : s.orig;

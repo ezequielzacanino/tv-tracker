@@ -1730,3 +1730,88 @@ nav a[aria-current=page],
     font-size: 13px;
     overflow-wrap: anywhere
 }
+
+/* Feedback al decidir: estela de color detrás de la tarjeta y destello del botón */
+.trail {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-card);
+    pointer-events: none;
+    filter: blur(22px);
+    opacity: 0;
+    animation: .6s ease-out forwards trail-x
+}
+
+.trail.t-seen {
+    --tc: var(--teal);
+    --tx: -38%;
+    background: linear-gradient(to left, transparent 10%, var(--tc))
+}
+
+.trail.t-want {
+    --tc: var(--azul);
+    --tx: 38%;
+    background: linear-gradient(to right, transparent 10%, var(--tc))
+}
+
+.trail.t-no {
+    --tc: var(--rojo);
+    --ty: 30%;
+    background: linear-gradient(to bottom, transparent 10%, var(--tc))
+}
+
+.trail.t-skip {
+    --tc: var(--line2);
+    --ty: -30%;
+    background: linear-gradient(to top, transparent 10%, var(--tc))
+}
+
+@keyframes trail-x {
+    0% {
+        opacity: 0;
+        transform: none
+    }
+
+    30% {
+        opacity: .85
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(var(--tx, 0), var(--ty, 0)) scale(1.08)
+    }
+}
+
+.c-skip,
+.c-undo {
+    --c: var(--muted);
+    --c-soft: var(--skel)
+}
+
+.rb.flash {
+    animation: .55s ease-out rb-flash
+}
+
+@keyframes rb-flash {
+    0% {
+        background: var(--c);
+        color: var(--raised);
+        transform: scale(1.14);
+        box-shadow: 0 0 0 0 var(--c)
+    }
+
+    100% {
+        box-shadow: 0 0 0 16px transparent
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trail {
+        animation-duration: .01s
+    }
+
+    .rb.flash {
+        animation: none;
+        background: var(--c-soft)
+    }
+}
