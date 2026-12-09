@@ -167,7 +167,7 @@ export default function Deck({ cat, filters, mb }) {
   const classified = pool.length - pool.filter((s) => !statusOf(s.id)).length;
 
   return (
-    <div>
+    <div className="deck-col">
       <div className="deck">
         {!cat ? (
           <div className="skel">
@@ -231,12 +231,16 @@ export default function Deck({ cat, filters, mb }) {
         </span>
         <span>Saltar</span>
       </div>
-      <LastRated cat={cat} history={history.current} />
-      {cat && (
-        <p className="pos num">
-          {fmtN(deck.length)} por decidir · {fmtN(classified)} de {fmtN(pool.length)} ya clasificadas
-        </p>
-      )}
+      {/* Espacio fijo debajo de los botones: el puntaje (o "No me interesa") de la
+          última, y si no hay nada que preguntar, cuántas quedan. Así el mazo no salta. */}
+      <div className="deck-foot">
+        <LastRated cat={cat} history={history.current} />
+        {cat && (
+          <p className="pos num">
+            {fmtN(deck.length)} por decidir · {fmtN(classified)} de {fmtN(pool.length)} ya clasificadas
+          </p>
+        )}
+      </div>
     </div>
   );
 }

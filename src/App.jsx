@@ -3,7 +3,6 @@ import Account, { SYNC_LABEL } from "./components/Account.jsx";
 import Deck from "./components/Deck.jsx";
 import Juntos from "./components/Juntos.jsx";
 import ListView, { LISTS } from "./components/ListView.jsx";
-import Logo from "./components/Logo.jsx";
 import Recs from "./components/Recs.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import ThemeToggle from "./components/ThemeToggle.jsx";
@@ -113,11 +112,6 @@ export default function App() {
   else if (route === "descubrir")
     main = (
       <section className={"disc" + (panel ? " panel-open" : "")}>
-        <button className="btn filt-toggle" aria-expanded={panel} onClick={() => setPanel(!panel)}>
-          <i className={"ti " + (panel ? "ti-x" : "ti-adjustments-horizontal")} />
-          {panel ? "Cerrar filtros" : "Buscar y filtrar"}
-          {nFilters > 0 && !panel && <span className="dot num">{nFilters}</span>}
-        </button>
         <Deck cat={cat} filters={filters} mb={mb} />
         <Sidebar cat={cat} f={filters} setF={setFilters} />
       </section>
@@ -142,10 +136,10 @@ export default function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#descubrir">
-          <Logo />
+        <div className="brand">
+          <ThemeToggle />
           <h1>TV Tracker</h1>
-        </a>
+        </div>
         <nav aria-label="Secciones">
           <NavLink to="descubrir" route={route} icon="ti-cards" label="Descubrir" />
           {Object.entries(LISTS).map(([key, l]) => (
@@ -163,9 +157,21 @@ export default function App() {
           <NavLink to="juntos" route={route} icon="ti-users" hue="ambar" label="Juntos" />
           <AccountLink route={route} />
         </nav>
-        <ThemeToggle />
+        {route === "descubrir" && (
+          <button
+            type="button"
+            className={"filt-top" + (panel ? " on" : "")}
+            aria-expanded={panel}
+            aria-label={panel ? "Cerrar filtros" : "Buscar y filtrar"}
+            title={panel ? "Cerrar filtros" : "Buscar y filtrar"}
+            onClick={() => setPanel(!panel)}
+          >
+            <i className={"ti " + (panel ? "ti-x" : "ti-adjustments-horizontal")} aria-hidden="true" />
+            {nFilters > 0 && !panel && <span className="dot num">{nFilters}</span>}
+          </button>
+        )}
       </header>
-      <main>{main}</main>
+      <main className={route === "descubrir" && !panel ? "m-disc" : undefined}>{main}</main>
     </>
   );
 }
