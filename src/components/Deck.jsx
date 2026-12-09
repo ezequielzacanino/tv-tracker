@@ -18,6 +18,7 @@ export default function Deck({ cat, filters, mb }) {
   const [, setHistLen] = useState(0);
   const [flying, setFlying] = useState(null);
   const [fx, setFx] = useState(null); // { d, k }: estela y destello del botón
+  const [back, setBack] = useState(null); // { id, d, k }: tarjeta que vuelve al deshacer
   const pending = useRef(null); // decisión animándose: { timer, apply }
 
   const pool = useMemo(() => (cat ? sortDeck(cat.series.filter(makePredicate(cat, filters)), filters) : []), [cat, filters]);
@@ -52,7 +53,7 @@ export default function Deck({ cat, filters, mb }) {
       const id = top.id;
       // El estado previo se lee ahora, antes de cambiarlo (no dentro de un updater de
       // React, que puede correr después y guardar el estado nuevo).
-      const entry = { id, prev: statusOf(id), skip: d === "skip" };
+      const entry = { id, d, prev: statusOf(id), skip: d === "skip" };
       const apply = () => {
         pending.current = null;
         pushHistory(entry);
@@ -63,7 +64,8 @@ export default function Deck({ cat, filters, mb }) {
       setFx({ d, k: Date.now() });
       if (reducedMotion()) return apply();
       setFlying({ id, d });
-      pending.current = { timer: setTimeout(apply, 300), apply };
+      setBack(null);
+      pending.current = { timer: setTimeout(apply, 300), apply, id, d };
     },
     [top]
   );
@@ -71,9 +73,11 @@ export default function Deck({ cat, filters, mb }) {
   const undo = useCallback(() => {
     // Deshacer mientras la tarjeta vuela: se cancela la decisión y vuelve sola.
     if (pending.current) {
-      clearTimeout(pending.current.timer);
+      const { timer, id, d } = pending.current;
+      clearTimeout(timer);
       pending.current = null;
       setFlying(null);
+      setBack({ id, d, k: Date.now() });
       setFx({ d: "undo", k: Date.now() });
       return;
     }
@@ -83,6 +87,7 @@ export default function Deck({ cat, filters, mb }) {
     setHistLen(history.current.length);
     if (last.skip) setSkipped((l) => l.filter((x) => x !== last.id));
     else setStatus(last.id, last.prev);
+    setBack({ id: last.id, d: last.d, k: Date.now() });
     setFx({ d: "undo", k: Date.now() });
   }, []);
 
@@ -134,6 +139,7 @@ export default function Deck({ cat, filters, mb }) {
               cat={cat}
               rank={rankOf.get(top.id) ?? 0}
               fly={flying?.id === top.id ? flying.d : null}
+              enter={back?.id === top.id ? back : null}
               onDecide={decide}
             />
           </>
