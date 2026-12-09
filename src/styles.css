@@ -1815,3 +1815,10 @@ nav a[aria-current=page],
         background: var(--c-soft)
     }
 }
+
+/* Puntuar deslizando: el gesto horizontal es de las estrellas, el vertical sigue scrolleando */
+.stars {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none
+}

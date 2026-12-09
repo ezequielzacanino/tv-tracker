@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { fmtRating, ratingOf, setRating, statusOf, useStore } from "../lib/store.js";
 
 const STAR = "M12 2.6l2.85 6.03 6.6.8-4.87 4.57 1.27 6.55L12 17.3l-5.85 3.25 1.27-6.55L2.55 9.43l6.6-.8z";
@@ -8,6 +8,7 @@ export default function Stars({ id, title, lg }) {
   useStore();
   const value = ratingOf(id) ?? 0;
   const [hover, setHover] = useState(null);
+  const drag = useRef(null);
   const shown = hover ?? value;
 
   const fromPointer = (e) => {
@@ -51,14 +52,36 @@ export default function Stars({ id, title, lg }) {
         aria-valuemax={5}
         aria-valuenow={value}
         aria-valuetext={txt}
-        title={value ? txt + " · tocar la misma para borrar" : "Puntuar de media en media estrella"}
-        onPointerMove={(e) => e.pointerType === "mouse" && setHover(fromPointer(e))}
-        onPointerLeave={() => setHover(null)}
-        onClick={(e) => {
+        title={value ? txt + " · tocá la misma para borrar" : "Tocá o deslizá para puntuar de media en media estrella"}
+        // Se puede tocar una estrella o deslizar el dedo (o el mouse apretado) sobre
+        // ellas: el puntaje sigue al dedo y se guarda al soltar.
+        onPointerDown={(e) => {
+          if (e.button > 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, moved: false };
+          setHover(fromPointer(e));
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (d) {
+            if (Math.abs(e.clientX - d.x) > 4) d.moved = true;
+            setHover(fromPointer(e));
+          } else if (e.pointerType === "mouse") setHover(fromPointer(e));
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          drag.current = null;
           const r = fromPointer(e);
-          setRating(id, r === value ? 0 : r);
+          // Tocar (sin deslizar) la estrella del puntaje actual lo borra.
+          setRating(id, !d.moved && r === value ? 0 : r);
           setHover(null);
         }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setHover(null);
+        }}
+        onPointerLeave={() => !drag.current && setHover(null)}
         onKeyDown={onKey}
       >
         {[0, 1, 2, 3, 4].map((i) => {
