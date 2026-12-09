@@ -50,12 +50,18 @@ export default function Deck({ cat, filters, mb }) {
     setCountV(n);
   };
   const [shown, setShown] = useState(() => new Set()); // recomendadas ya decididas o salteadas
+  // La recomendada elegida queda fija hasta que se decide o se saltea. Si no, cada
+  // puntaje (o marca) recalcula Para vos, cambia la elegida y la tarjeta de arriba
+  // se reemplaza por otra sin que la hayas tocado.
+  const picked = useRef(null);
   const upcoming = useMemo(() => {
-    if (!R) return null;
+    if (!R) return (picked.current = null);
     const sk = new Set(skipped);
     const ok = (o) => !statusOf(o.s.id) && !shown.has(o.s.id) && !sk.has(o.s.id);
+    if (picked.current && ok(picked.current)) return picked.current;
     // Preferir una que pase los filtros del mazo; si no hay, cualquiera.
-    return R.items.find((o) => ok(o) && rankOf.has(o.s.id)) ?? R.items.find(ok) ?? null;
+    picked.current = R.items.find((o) => ok(o) && rankOf.has(o.s.id)) ?? R.items.find(ok) ?? null;
+    return picked.current;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [R, shown, skipped, rankOf, v]);
   const cards = useMemo(() => {
@@ -91,7 +97,7 @@ export default function Deck({ cat, filters, mb }) {
       // El estado previo se lee ahora, antes de cambiarlo (no dentro de un updater de
       // React, que puede correr después y guardar el estado nuevo).
       const isRec = upcoming?.s.id === id;
-      const entry = { id, d, prev: statusOf(id), skip: d === "skip", isRec, prevCount: count.current };
+      const entry = { id, d, prev: statusOf(id), skip: d === "skip", isRec, rec: isRec ? upcoming : null, prevCount: count.current };
       const apply = () => {
         pending.current = null;
         pushHistory(entry);
@@ -131,6 +137,8 @@ export default function Deck({ cat, filters, mb }) {
     if (last.skip) setSkipped((l) => l.filter((x) => x !== last.id));
     else setStatus(last.id, last.prev);
     setCount(last.prevCount);
+    // La recomendada deshecha vuelve a ser la elegida (si no, quedaría otra arriba).
+    if (last.isRec) picked.current = last.rec;
     if (last.isRec)
       setShown((sh) => {
         const n = new Set(sh);
