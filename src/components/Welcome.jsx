@@ -58,7 +58,7 @@ export default function Welcome() {
           </div>
         </div>
 
-        <p className="wel-lab">Deslizá cada tarjeta (o usá los botones de abajo):</p>
+        <p className="wel-lab">Deslizá cada tarjeta (ajustá según tus preferencias):</p>
         <ul className="wel-sw">
           {SWIPES.map(([c, icon, t, x]) => (
             <li key={t}>
@@ -76,7 +76,7 @@ export default function Welcome() {
           <li>
             <i className="ti ti-sparkles h-violeta" aria-hidden="true" />
             <span>
-              <b>Para vos</b> te recomienda series según lo que viste y puntuaste. Cada tanto aparece una en el mazo.
+              <b>Para vos</b> te recomienda series según lo que viste y puntuaste.
             </span>
           </li>
           <li>
