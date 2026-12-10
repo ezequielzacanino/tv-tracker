@@ -91,6 +91,13 @@ export default function Welcome() {
               <b>Juntos</b>: vinculate con alguien con un código y recibí recomendaciones para ver juntos.
             </span>
           </li>
+          <li>
+            <i className="ti ti-device-mobile-plus" aria-hidden="true" />
+            <span>
+              <b>Instala como app!</b> En el navegador del celular, tocá Compartir (iPhone) o el menú ⋮
+              (Android) y elegí «Agregar a la pantalla de inicio».
+            </span>
+          </li>
         </ul>
 
         <button ref={btn} className="btn wel-go" onClick={close}>
