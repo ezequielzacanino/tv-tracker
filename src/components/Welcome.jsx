@@ -53,8 +53,8 @@ export default function Welcome() {
         <div className="wel-h">
           <Logo size={40} />
           <div>
-            <h2 id="wel-t">¡Hola! Esto es TV Tracker</h2>
-            <p>Para llevar las series que viste y las que querés ver.</p>
+            <h2 id="wel-t">Bienvenido a TV Tracker</h2>
+            <p>Para guardar las series que viste y las que querés ver</p>
           </div>
         </div>
 
@@ -80,15 +80,15 @@ export default function Welcome() {
             </span>
           </li>
           <li>
-            <i className="ti ti-users h-ambar" aria-hidden="true" />
+            <i className="ti ti-user" aria-hidden="true" />
             <span>
-              <b>Juntos</b>: vinculate con alguien con un código y encuentren qué ver de a dos.
+              <b>Cuenta</b>: ingresá con tu mail para poder usar «Juntos» y no perder tu información.
             </span>
           </li>
           <li>
-            <i className="ti ti-user" aria-hidden="true" />
+            <i className="ti ti-users h-ambar" aria-hidden="true" />
             <span>
-              Tus listas se guardan en este dispositivo. Entrá en <b>Cuenta</b> para tenerlas en todos lados.
+              <b>Juntos</b>: vinculate con alguien con un código y recibí recomendaciones para ver juntos.
             </span>
           </li>
         </ul>
