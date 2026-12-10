@@ -38,13 +38,49 @@ export async function loadCatalog(onProgress) {
     g: r[8],
     rt: r[9],
   }));
+  const extra = await loadMeta();
+  if (extra)
+    series.forEach((s) => {
+      const v = extra[s.id];
+      if (!v) return;
+      const [lang, ctry] = v.split("|");
+      s.lang = lang || null;
+      s.ctry = ctry ? ctry.split(",") : [];
+    });
   return {
     series,
     byId: new Map(series.map((s) => [s.id, s])),
     genres: meta.genres,
     updated: meta.updated,
+    hasMeta: !!extra,
   };
 }
+
+/** Idioma original y países de cada serie (public/meta.json, de TMDB). Opcional. */
+async function loadMeta() {
+  try {
+    const r = await fetch("/meta.json");
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return null;
+    return (await r.json()).m;
+  } catch {
+    return null;
+  }
+}
+
+const langNames = new Intl.DisplayNames(["es"], { type: "language" });
+const regionNames = new Intl.DisplayNames(["es"], { type: "region" });
+const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+const safe = (fn, code) => {
+  try {
+    return cap(fn.of(code) || code);
+  } catch {
+    return code;
+  }
+};
+/** Nombre en castellano de un código de idioma ("ja" → "Japonés"). */
+export const langName = (code) => safe(langNames, code);
+/** Nombre en castellano de un código de país ("KR" → "Corea del Sur"). */
+export const countryName = (code) => safe(regionNames, code);
 
 export const GENRE_ES = {
   Action: "Acción",

@@ -41,3 +41,14 @@ TMDB pide que la app muestre que usa sus datos; el aviso ya está al pie del pan
 ## 4. Pasar tus datos desde la versión de Claude
 
 En el artifact viejo: **Cuenta y datos → Copiar respaldo**. En la app nueva, ya con sesión iniciada: **Cuenta y datos → Pegar respaldo**. Se importan estados y puntajes, y se suben a tu cuenta.
+
+## 5. Idiomas y países (filtros del mazo)
+
+Los filtros de idioma original y país usan `public/meta.json`, que se arma con datos de TMDB. Lo genera la GitHub Action **Datos de TMDB**:
+
+1. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Nombre `TMDB_API_KEY`, valor: la misma key que cargaste en Vercel.
+2. **Actions → Datos de TMDB → Run workflow**. Tarda unos minutos (consulta las ~13 000 series), commitea `public/meta.json` y Vercel publica solo.
+
+Después se vuelve a correr sola el 1 de cada mes y solo consulta las series nuevas. Mientras no exista `meta.json`, la app funciona igual pero sin esos dos filtros.
+
+También se puede correr a mano: `TMDB_API_KEY=... node scripts/tmdb-meta.mjs` (con `--all` para volver a consultar todas).

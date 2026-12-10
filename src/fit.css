@@ -329,3 +329,9 @@
         min-height: 0
     }
 }
+
+/* "Ver todos" en las listas de idiomas y países. */
+.chip.more {
+    border-style: dashed;
+    color: var(--muted)
+}
