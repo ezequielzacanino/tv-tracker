@@ -6,6 +6,7 @@ import ListView, { LISTS } from "./components/ListView.jsx";
 import Recs from "./components/Recs.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import ThemeToggle from "./components/ThemeToggle.jsx";
+import Welcome from "./components/Welcome.jsx";
 import { fmtN, loadCatalog } from "./lib/catalog.js";
 import { activeFilterCount, loadFilters, saveFilters } from "./lib/filters.js";
 import { allMarks, getSync, getUser, useStore } from "./lib/store.js";
@@ -172,6 +173,7 @@ export default function App() {
         )}
       </header>
       <main className={route === "descubrir" && !panel ? "m-disc" : undefined}>{main}</main>
+      {route === "descubrir" && <Welcome />}
     </>
   );
 }
