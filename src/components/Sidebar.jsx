@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fmtN, GENRE_ES, norm, years } from "../lib/catalog.js";
+import { countryName, fmtN, GENRE_ES, langName, norm, years } from "../lib/catalog.js";
 import { activeFilterCount, DEFAULT_FILTERS } from "../lib/filters.js";
 import { useStore } from "../lib/store.js";
 import StatusButtons from "./StatusButtons.jsx";
@@ -47,6 +47,45 @@ function Search({ cat }) {
   );
 }
 
+/** Opciones de idioma o país ordenadas por cuántas series tienen: [[código, n]]. */
+function useCounts(cat, pick) {
+  return useMemo(() => {
+    const c = new Map();
+    cat.series.forEach((s) => pick(s).forEach((k) => k && c.set(k, (c.get(k) || 0) + 1)));
+    return [...c].sort((a, b) => b[1] - a[1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat]);
+}
+
+const TOP = 10;
+
+/** Chips de selección múltiple (idiomas o países), con "Ver todos". */
+function MultiChips({ id, label, options, selected, nameOf, onChange }) {
+  const [all, setAll] = useState(false);
+  const sel = new Set(selected);
+  const shown = all ? options : options.filter(([k], i) => i < TOP || sel.has(k));
+  const toggle = (k) => onChange(sel.has(k) ? selected.filter((x) => x !== k) : [...selected, k]);
+  return (
+    <div className="fld" role="group" aria-labelledby={id}>
+      <label id={id}>
+        {label} <span className="hint">· podés elegir varios</span>
+      </label>
+      <div className="chips">
+        {shown.map(([k, n]) => (
+          <button key={k} className={"chip" + (sel.has(k) ? " inc" : "")} aria-pressed={sel.has(k)} onClick={() => toggle(k)} title={`${fmtN(n)} series`}>
+            {nameOf(k)}
+          </button>
+        ))}
+        {options.length > TOP && (
+          <button className="chip more" onClick={() => setAll(!all)}>
+            {all ? "Ver menos" : `Ver todos (${options.length})`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const THIS_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: THIS_YEAR - 1949 }, (_, i) => THIS_YEAR - i);
 
@@ -62,6 +101,8 @@ function Filters({ cat, f, setF }) {
     set("genres", next);
   };
   const n = activeFilterCount(f);
+  const langOpts = useCounts(cat, (s) => [s.lang]);
+  const ctryOpts = useCounts(cat, (s) => s.ctry || []);
   return (
     <div className="filters">
       <div className="f-head">
@@ -90,6 +131,12 @@ function Filters({ cat, f, setF }) {
           ))}
         </div>
       </div>
+      {cat.hasMeta && (
+        <>
+          <MultiChips id="f-lang" label="Idioma original" options={langOpts} selected={f.langs || []} nameOf={langName} onChange={(v) => set("langs", v)} />
+          <MultiChips id="f-ctry" label="País" options={ctryOpts} selected={f.countries || []} nameOf={countryName} onChange={(v) => set("countries", v)} />
+        </>
+      )}
       <div className="two">
         <div className="fld">
           <label htmlFor="f-yf">Desde</label>
@@ -164,8 +211,8 @@ function Filters({ cat, f, setF }) {
       <div className="fld">
         <label htmlFor="f-sort">Orden</label>
         <select id="f-sort" className="inp" value={f.sort} onChange={(e) => set("sort", e.target.value)}>
-          <option value="score">Score IMDb</option>
           <option value="votes">Más votadas</option>
+          <option value="score">Score IMDb</option>
           <option value="recent">Más recientes</option>
         </select>
       </div>
