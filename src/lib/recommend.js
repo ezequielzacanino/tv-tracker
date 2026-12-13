@@ -3,10 +3,13 @@
 // Cada serie es un vector de géneros pesados por IDF (los géneros raros dicen más que
 // "Drama"). El perfil de una persona suma esos vectores con un peso por serie:
 //   - vista con puntaje: (puntaje − promedio propio suavizado) / 2,25 + 0,15
-//   - vista sin puntaje: +0,3 · para ver: +0,35 · "no la vi": 0 (no dice nada del gusto)
+//   - vista sin puntaje: +0,2 · para ver: +0,35 · "no la vi": 0 (no dice nada del gusto)
 //   · "no me interesa": −0,35
-// El puntaje final mezcla afinidad (coseno con el perfil), calidad IMDb bayesiana y
-// cercanía de época, con una penalidad por repetir la misma combinación de géneros.
+// Con los mismos pesos se arma una afinidad por idioma original y por país (ver attrAff).
+// El puntaje final mezcla afinidad de géneros (coseno con el perfil), afinidad de idioma
+// y país, calidad IMDb bayesiana y cercanía de época, con una penalidad por repetir la
+// misma combinación de géneros. Se excluye lo que es de un idioma o país que venís
+// descartando o puntuando bajo de forma constante.
 
 import { norm } from "./catalog.js";
 
@@ -53,6 +56,50 @@ const quality = (s) => {
 
 const clampW = (w) => Math.max(-1.2, Math.min(1.2, w));
 
+const LIKED_MIN = 3.5; // puntaje mínimo para decir "Porque te gustó X"
+const ATTR_K = 3; // series "virtuales" neutras: con pocas, el idioma o país casi no pesa
+const ATTR_MIN = 3; // series necesarias para que un idioma o país pese
+const ATTR_CUT = -0.2; // por debajo de esto (y con ATTR_BLOCK series o más) se excluye
+const ATTR_BLOCK = 4;
+
+/** Suma un peso a la afinidad de un idioma o país. */
+const bump = (m, k, w) => {
+  if (!k) return;
+  const o = m.get(k) || { w: 0, n: 0 };
+  o.w += w;
+  o.n++;
+  m.set(k, o);
+};
+
+/** Afinidad suavizada de una clave: promedio de pesos tirado hacia 0 con pocas series. */
+const keyAff = (m, k) => {
+  const o = k && m.get(k);
+  if (!o || o.n < ATTR_MIN) return { a: 0, n: o?.n ?? 0 };
+  return { a: o.w / (o.n + ATTR_K), n: o.n };
+};
+
+/**
+ * Afinidad de una serie por su idioma original y sus países, de −1 a 1 aprox.
+ * `block` es true si el idioma o algún país viene siempre mal (se excluye la serie).
+ */
+export function attrAff(pr, s) {
+  const l = keyAff(pr.langs, s.lang);
+  let ca = 0;
+  let cn = 0;
+  let block = l.n >= ATTR_BLOCK && l.a <= ATTR_CUT;
+  (s.ctry || []).forEach((c) => {
+    const x = keyAff(pr.ctrs, c);
+    if (!x.n) return;
+    ca += x.a;
+    cn++;
+    if (x.n >= ATTR_BLOCK && x.a <= ATTR_CUT) block = true;
+  });
+  const c = cn ? ca / cn : 0;
+  // Idioma y país suelen ir juntos (ja/JP); se promedian para no contar doble.
+  const a = l.n && cn ? (l.a + c) / 2 : l.a || c;
+  return { a, block };
+}
+
 /**
  * Perfil de gustos de una persona.
  * P = { seen: Set, want: Set, no: Set, r: Map<id, puntaje> }
@@ -67,24 +114,32 @@ export function profile(cat, P) {
   const mu = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : PRIOR;
   const c = (mu * rated.length + PRIOR * 3) / (rated.length + 3);
   const p = new Float64Array(B.G);
-  const liked = []; // vistas que gustaron, para explicar recomendaciones
+  const liked = []; // vistas que gustaron (puntaje alto), para explicar recomendaciones
+  const seenU = []; // vistas sin puntaje, para "Porque viste X"
+  const langs = new Map();
+  const ctrs = new Map();
   let ny = 0;
   let wy = 0;
   const add = (i, w, seen) => {
     const s = cat.byId.get(i);
     if (!s || !w) return;
     w = clampW(w);
+    bump(langs, s.lang, w);
+    (s.ctry || []).forEach((c) => bump(ctrs, c, w));
     const v = B.vec(s);
     v.forEach(([g, x]) => (p[g] += w * x));
     if (w > 0 && s.year) {
       ny += w * s.year;
       wy += w;
     }
-    if (seen && w > 0) liked.push({ s, w, r: P.r.get(i) ?? null, m: new Map(v) });
+    if (!seen || w <= 0) return;
+    const r = P.r.get(i);
+    if (r == null) seenU.push({ s, w, r: null, u: true, m: new Map(v) });
+    else if (r >= LIKED_MIN && r >= c) liked.push({ s, w, r, m: new Map(v) });
   };
   P.seen.forEach((i) => {
     const r = P.r.get(i);
-    add(i, r != null ? (r - c) / 2.25 + 0.15 : 0.3, true);
+    add(i, r != null ? (r - c) / 2.25 + 0.15 : 0.2, true);
   });
   P.want.forEach((i) => add(i, 0.35));
   P.nope?.forEach((i) => add(i, -0.35));
@@ -94,6 +149,9 @@ export function profile(cat, P) {
     ym: wy ? ny / wy : 0,
     c,
     liked,
+    seenU,
+    langs,
+    ctrs,
     n: P.seen.size + P.want.size + P.no.size + (P.nope?.size ?? 0),
     nr: rated.length,
   };
@@ -149,17 +207,19 @@ export function recommend(cat, P, similar) {
     const cs = dot(pr.p, v) / pr.pn;
     const sim = similar?.get(s.id);
     if (cs <= 0.05 && !(sim && cs > -0.05)) return;
+    const at = attrAff(pr, s);
+    if (at.block) return;
     const era = pr.ym && s.year ? Math.exp(-Math.abs(s.year - pr.ym) / 18) : 0.6;
     const bonus = sim ? 0.09 + 0.03 * Math.min(3, sim.n - 1) : 0;
-    out.push({ s, v, cs, sim, sc: 0.62 * cs + 0.28 * quality(s) + 0.1 * era + bonus });
+    out.push({ s, v, cs, at: at.a, sim, sc: 0.62 * cs + 0.25 * at.a + 0.28 * quality(s) + 0.1 * era + bonus });
   });
   out.sort((a, b) => b.sc - a.sc);
   res.items = diversify(out)
     .slice(0, 150)
     .map((o) => ({
       s: o.s,
-      match: Math.round(Math.max(0, Math.min(1, o.cs + (o.sim ? 0.1 : 0))) * 100),
-      b: bestAnchor(o.v, pr.liked),
+      match: Math.round(Math.max(0, Math.min(1, o.cs + 0.4 * o.at + (o.sim ? 0.1 : 0))) * 100),
+      b: bestAnchor(o.v, pr.liked) ?? bestAnchor(o.v, pr.seenU),
       sim: o.sim?.from ?? null,
       gs: topGenres(o.v, pr.p),
     }));
@@ -218,7 +278,10 @@ export function recommendTogether(cat, A, Bp) {
     const wa = A.want.has(s.id);
     const wb = Bp.want.has(s.id);
     if (lo < -0.05 || (mn <= 0.05 && !wa && !wb)) return;
-    const aff = 0.4 * cc + 0.42 * lo + 0.18 * mn;
+    const ta = attrAff(pa, s);
+    const tb = attrAff(pb, s);
+    if ((ta.block && !wa) || (tb.block && !wb)) return;
+    const aff = 0.4 * cc + 0.42 * lo + 0.18 * mn + 0.15 * Math.min(ta.a, tb.a) + 0.1 * ((ta.a + tb.a) / 2);
     const era = ym && s.year ? Math.exp(-Math.abs(s.year - ym) / 18) : 0.6;
     out.push({ s, v, ca, cb, aff, wa, wb, sc: 0.6 * aff + 0.25 * quality(s) + 0.07 * era + (wa && wb ? 0.14 : wa || wb ? 0.06 : 0) });
   });

@@ -98,6 +98,12 @@ export function Why({ cat, o }) {
         Parecida a <b>{o.sim.title}</b>, que te gustó
       </>
     );
+  if (o.b?.u)
+    return (
+      <>
+        Porque viste <b>{o.b.s.title}</b>
+      </>
+    );
   if (o.b)
     return (
       <>
@@ -127,7 +133,7 @@ export default function Recs({ cat }) {
         <div>
           <h2>Para vos</h2>
           <p>
-            Según tus puntajes y los géneros de lo que viste, querés ver y no te interesa · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
+            Según tus puntajes, y los géneros, idiomas y países de lo que viste, querés ver y no te interesa · {fmtN(R.n)} series marcadas, {fmtN(R.nr)} puntuadas
           </p>
         </div>
       </div>
