@@ -74,10 +74,11 @@ export function statusOf(id) {
 }
 
 /** Lista de [id, estado] de todas las series marcadas. */
+/** [imdb id, estado, ms de la última marca] de todo lo marcado. */
 export function allMarks() {
   const out = [];
   marks.forEach((v, id) => {
-    if (v.s !== "clear") out.push([id, v.s]);
+    if (v.s !== "clear") out.push([id, v.s, v.t]);
   });
   return out;
 }
