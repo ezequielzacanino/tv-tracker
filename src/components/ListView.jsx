@@ -14,27 +14,64 @@ export const LISTS = {
 
 const PAGE = 150;
 
+const ORDERS = {
+  imdb: { label: "Score IMDb", note: "por score IMDb" },
+  mine: { label: "Mi puntaje", note: "por tu puntaje", seenOnly: true },
+  recent: { label: "Agregadas hace poco", note: "de la última agregada a la primera" },
+  alpha: { label: "A-Z", note: "alfabéticamente" },
+};
+const K_ORDER = "tvt.listOrder.v1";
+const coll = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+
+function savedOrder(list, seen) {
+  try {
+    const o = JSON.parse(localStorage.getItem(K_ORDER) || "{}")[list];
+    if (ORDERS[o] && (seen || !ORDERS[o].seenOnly)) return o;
+  } catch {
+    /* sin localStorage */
+  }
+  return "imdb";
+}
+
+function saveOrder(list, o) {
+  try {
+    const all = JSON.parse(localStorage.getItem(K_ORDER) || "{}");
+    all[list] = o;
+    localStorage.setItem(K_ORDER, JSON.stringify(all));
+  } catch {
+    /* sin localStorage */
+  }
+}
+
 /** Tabla de una lista (vistas, para ver o no vistas). */
 export default function ListView({ cat, list }) {
   const v = useStore();
   const cfg = LISTS[list];
-  const [order, setOrder] = useState("imdb");
+  const seen = cfg.status === "seen";
+  const [order, setOrderState] = useState(() => savedOrder(list, seen));
+  const setOrder = (o) => {
+    setOrderState(o);
+    saveOrder(list, o);
+  };
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [copied, setCopied] = useState(null);
 
-  const all = useMemo(() => {
-    const ids = new Set(allMarks().filter(([, s]) => s === cfg.status).map(([id]) => id));
-    return cat.series.filter((s) => ids.has(s.id));
+  const [all, added] = useMemo(() => {
+    const t = new Map(allMarks().filter(([, s]) => s === cfg.status).map(([id, , ms]) => [id, ms]));
+    return [cat.series.filter((s) => t.has(s.id)), t];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, v, cfg.status]);
 
   const shown = useMemo(() => {
     const nq = norm(q.trim());
     const r = nq ? all.filter((s) => norm(s.title).includes(nq) || norm(s.orig).includes(nq)) : all;
-    return order === "mine" ? [...r].sort((a, b) => (ratingOf(b.id) ?? -1) - (ratingOf(a.id) ?? -1)) : r;
+    if (order === "mine") return [...r].sort((a, b) => (ratingOf(b.id) ?? -1) - (ratingOf(a.id) ?? -1));
+    if (order === "recent") return [...r].sort((a, b) => (added.get(b.id) ?? 0) - (added.get(a.id) ?? 0));
+    if (order === "alpha") return [...r].sort((a, b) => coll.compare(a.title, b.title) || (a.year ?? 0) - (b.year ?? 0));
+    return r;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, q, order, v]);
+  }, [all, added, q, order, v]);
 
   const copy = async () => {
     const text =
@@ -62,19 +99,21 @@ export default function ListView({ cat, list }) {
           {all.length > 0 && (
             <p>
               {fmtN(all.length)} {all.length === 1 ? "serie" : "series"} · score medio {avg}
-              {cfg.status === "seen" ? ratingSummary() : ""}
-              {order === "mine" ? " · ordenadas por tu puntaje" : " · ordenadas por score IMDb"}
+              {seen ? ratingSummary() : ""} · ordenadas {ORDERS[order].note}
             </p>
           )}
         </div>
         {all.length > 0 && (
           <div className="lv-tools">
-            {cfg.status === "seen" && (
-              <select className="inp" value={order} aria-label="Orden" onChange={(e) => setOrder(e.target.value)}>
-                <option value="imdb">Score IMDb</option>
-                <option value="mine">Mi puntaje</option>
-              </select>
-            )}
+            <select className="inp" value={order} aria-label="Ordenar" onChange={(e) => setOrder(e.target.value)}>
+              {Object.entries(ORDERS)
+                .filter(([, o]) => seen || !o.seenOnly)
+                .map(([k, o]) => (
+                  <option key={k} value={k}>
+                    {o.label}
+                  </option>
+                ))}
+            </select>
             <input
               className="inp"
               type="search"
@@ -120,7 +159,7 @@ export default function ListView({ cat, list }) {
                           {years(s)}
                           {s.mini ? " · miniserie" : ""}
                         </small>
-                        {cfg.status === "seen" && <Stars id={s.id} title={s.title} />}
+                        {seen && <Stars id={s.id} title={s.title} />}
                       </div>
                     </div>
                   </td>
